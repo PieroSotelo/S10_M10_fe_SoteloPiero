@@ -5,27 +5,62 @@
 		<p>Alta, edición y eliminación de juegos conectados al backend de GameMart.</p>
 	</div>
 
-	<form class="game-form" (ngSubmit)="submit()">
+	<form #gameForm="ngForm" class="game-form" (ngSubmit)="submit(gameForm)" novalidate>
+		<div class="form-mode">
+			<strong>{{ editingId === null ? 'Registrar juego' : 'Editar juego' }}</strong>
+			<span>{{ editingId === null ? 'Completa el formulario para crear un nuevo registro.' : 'Actualiza los datos y guarda los cambios.' }}</span>
+		</div>
+
 		<div class="game-form-grid">
-			<label>
+			<label [class.invalid]="titleModel.invalid && (titleModel.touched || gameForm.submitted)" [class.valid]="titleModel.valid && (titleModel.touched || gameForm.submitted)">
 				<span>Título</span>
-				<input name="title" type="text" [(ngModel)]="form.title" placeholder="Nombre del juego" required />
+				<input
+					#titleModel="ngModel"
+					name="title"
+					type="text"
+					[(ngModel)]="form.title"
+					placeholder="Nombre del juego"
+					required
+					minlength="3"
+				/>
+				<small class="field-error" *ngIf="titleModel.errors?.['required'] && (titleModel.touched || gameForm.submitted)">El título es obligatorio.</small>
+				<small class="field-error" *ngIf="titleModel.errors?.['minlength'] && (titleModel.touched || gameForm.submitted)">Debe tener al menos 3 caracteres.</small>
 			</label>
 
-			<label>
+			<label [class.invalid]="descriptionModel.invalid && (descriptionModel.touched || gameForm.submitted)" [class.valid]="descriptionModel.valid && (descriptionModel.touched || gameForm.submitted)">
 				<span>Descripción</span>
-				<input name="description" type="text" [(ngModel)]="form.description" placeholder="Detalle breve" required />
+				<input
+					#descriptionModel="ngModel"
+					name="description"
+					type="text"
+					[(ngModel)]="form.description"
+					placeholder="Detalle breve"
+					required
+					minlength="5"
+				/>
+				<small class="field-error" *ngIf="descriptionModel.errors?.['required'] && (descriptionModel.touched || gameForm.submitted)">La descripción es obligatoria.</small>
+				<small class="field-error" *ngIf="descriptionModel.errors?.['minlength'] && (descriptionModel.touched || gameForm.submitted)">Debe tener al menos 5 caracteres.</small>
 			</label>
 
-			<label>
+			<label [class.invalid]="priceModel.invalid && (priceModel.touched || gameForm.submitted)" [class.valid]="priceModel.valid && (priceModel.touched || gameForm.submitted)">
 				<span>Precio</span>
-				<input name="price" type="number" [(ngModel)]="form.price" min="0" step="0.01" required />
+				<input
+					#priceModel="ngModel"
+					name="price"
+					type="number"
+					[(ngModel)]="form.price"
+					min="0.01"
+					step="0.01"
+					required
+				/>
+				<small class="field-error" *ngIf="priceModel.errors?.['required'] && (priceModel.touched || gameForm.submitted)">El precio es obligatorio.</small>
+				<small class="field-error" *ngIf="priceModel.errors?.['min'] && (priceModel.touched || gameForm.submitted)">El precio debe ser mayor que 0.</small>
 			</label>
 		</div>
 
 		<div class="form-actions">
-			<button type="submit">{{ editingId === null ? 'Agregar juego' : 'Actualizar juego' }}</button>
-			<button type="button" class="secondary" *ngIf="editingId !== null" (click)="cancel()">Cancelar</button>
+			<button type="submit" [disabled]="gameForm.invalid">{{ editingId === null ? 'Agregar juego' : 'Actualizar juego' }}</button>
+			<button type="button" class="secondary" *ngIf="editingId !== null" (click)="cancel(gameForm)">Cancelar</button>
 		</div>
 	</form>
 

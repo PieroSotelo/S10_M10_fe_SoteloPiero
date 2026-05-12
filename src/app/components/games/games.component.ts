@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { NgForm } from '@angular/forms';
 import { Game } from '../../services/games.service';
 
 @Component({
@@ -40,14 +41,19 @@ export class GamesComponent implements OnInit {
     });
   }
 
-  submit(): void {
+  submit(form: NgForm): void {
+    if (form.invalid) {
+      form.control.markAllAsTouched();
+      return;
+    }
+
     const request = this.editingId === null
       ? this.http.post<Game>(this.apiUrl, this.form)
       : this.http.put<Game>(`${this.apiUrl}/${this.editingId}`, this.form);
 
     request.subscribe({
       next: () => {
-        this.resetForm();
+        this.resetForm(form);
         this.loadGames();
       },
       error: () => {
@@ -74,13 +80,14 @@ export class GamesComponent implements OnInit {
     });
   }
 
-  cancel(): void {
-    this.resetForm();
+  cancel(form: NgForm): void {
+    this.resetForm(form);
   }
 
-  private resetForm(): void {
-    this.form = this.emptyGame();
+  private resetForm(form: NgForm): void {
     this.editingId = null;
+    this.form = this.emptyGame();
+    form.resetForm(this.emptyGame());
   }
 
   private emptyGame(): Game {
