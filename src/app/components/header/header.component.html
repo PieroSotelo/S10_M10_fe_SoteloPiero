@@ -8,9 +8,9 @@
 	</div>
 
 	<nav class="nav">
-		<a href="#catalogo">Catálogo</a>
-		<a href="#comunidad">Comunidad</a>
+		<a routerLink="/" fragment="comunidad" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Inicio</a>
+		<a routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
 	</nav>
 
-	<a class="header-cta" href="#contacto">Contacto</a>
+	<a class="header-cta" routerLink="/" fragment="contacto">Contacto</a>
 </header>

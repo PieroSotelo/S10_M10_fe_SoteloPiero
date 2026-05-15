@@ -61,6 +61,11 @@
 	transition: color 0.2s ease;
 }
 
+.nav a.active {
+	color: #111827;
+	font-weight: 700;
+}
+
 .nav a:hover {
 	color: #111827;
 }

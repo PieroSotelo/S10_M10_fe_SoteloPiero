@@ -1,7 +1,6 @@
 import { Component, OnInit } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { NgForm } from '@angular/forms';
-import { Game } from '../../services/games.service';
+import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
+import { Game, GamesService } from '../../services/games.service';
 
 @Component({
   selector: 'app-games',
@@ -11,15 +10,32 @@ import { Game } from '../../services/games.service';
 })
 export class GamesComponent implements OnInit {
 
-  private readonly apiUrl = 'http://localhost:8081/games';
-
   games: Game[] = [];
-  form: Game = this.emptyGame();
+  gameForm: FormGroup;
   editingId: number | null = null;
   loading = false;
   error = '';
+  submitAttempted = false;
 
-  constructor(private http: HttpClient) {}
+  constructor(
+    private readonly fb: FormBuilder,
+    private readonly gamesService: GamesService
+  ) {
+    this.gameForm = this.fb.group({
+      title: new FormControl('', {
+        nonNullable: true,
+        validators: [Validators.required, Validators.minLength(3)]
+      }),
+      description: new FormControl('', {
+        nonNullable: true,
+        validators: [Validators.required, Validators.minLength(5)]
+      }),
+      price: new FormControl(0.01, {
+        nonNullable: true,
+        validators: [Validators.required, Validators.min(0.01)]
+      })
+    });
+  }
 
   ngOnInit(): void {
     this.loadGames();
@@ -29,7 +45,7 @@ export class GamesComponent implements OnInit {
     this.loading = true;
     this.error = '';
 
-    this.http.get<Game[]>(this.apiUrl).subscribe({
+    this.gamesService.getAll().subscribe({
       next: (games) => {
         this.games = games;
         this.loading = false;
@@ -41,19 +57,23 @@ export class GamesComponent implements OnInit {
     });
   }
 
-  submit(form: NgForm): void {
-    if (form.invalid) {
-      form.control.markAllAsTouched();
+  submit(): void {
+    this.submitAttempted = true;
+
+    if (this.gameForm.invalid) {
+      this.gameForm.markAllAsTouched();
       return;
     }
 
+    const payload: Game = this.gameForm.getRawValue();
+
     const request = this.editingId === null
-      ? this.http.post<Game>(this.apiUrl, this.form)
-      : this.http.put<Game>(`${this.apiUrl}/${this.editingId}`, this.form);
+      ? this.gamesService.create(payload)
+      : this.gamesService.update(this.editingId, payload);
 
     request.subscribe({
       next: () => {
-        this.resetForm(form);
+        this.resetForm();
         this.loadGames();
       },
       error: () => {
@@ -64,7 +84,14 @@ export class GamesComponent implements OnInit {
 
   edit(game: Game): void {
     this.editingId = game.id ?? null;
-    this.form = { ...game };
+    this.submitAttempted = false;
+    this.gameForm.patchValue({
+      title: game.title,
+      description: game.description,
+      price: game.price
+    });
+    this.gameForm.markAsPristine();
+    this.gameForm.markAsUntouched();
   }
 
   remove(id?: number): void {
@@ -72,7 +99,7 @@ export class GamesComponent implements OnInit {
       return;
     }
 
-    this.http.delete<void>(`${this.apiUrl}/${id}`).subscribe({
+    this.gamesService.delete(id).subscribe({
       next: () => this.loadGames(),
       error: () => {
         this.error = 'No se pudo eliminar el juego.';
@@ -80,22 +107,45 @@ export class GamesComponent implements OnInit {
     });
   }
 
-  cancel(form: NgForm): void {
-    this.resetForm(form);
+  cancel(): void {
+    this.resetForm();
   }
 
-  private resetForm(form: NgForm): void {
+  hasError(controlName: 'title' | 'description' | 'price', errorName: string): boolean {
+    const control = this.gameForm.get(controlName);
+    if (!control) {
+      return false;
+    }
+
+    return control.hasError(errorName) && (control.touched || this.submitAttempted);
+  }
+
+  isControlInvalid(controlName: 'title' | 'description' | 'price'): boolean {
+    const control = this.gameForm.get(controlName);
+    if (!control) {
+      return false;
+    }
+
+    return control.invalid && (control.touched || this.submitAttempted);
+  }
+
+  isControlValid(controlName: 'title' | 'description' | 'price'): boolean {
+    const control = this.gameForm.get(controlName);
+    if (!control) {
+      return false;
+    }
+
+    return control.valid && (control.touched || this.submitAttempted);
+  }
+
+  private resetForm(): void {
     this.editingId = null;
-    this.form = this.emptyGame();
-    form.resetForm(this.emptyGame());
-  }
-
-  private emptyGame(): Game {
-    return {
+    this.submitAttempted = false;
+    this.gameForm.reset({
       title: '',
       description: '',
-      price: 0
-    };
+      price: 0.01
+    });
   }
 
 }
